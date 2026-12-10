@@ -9,8 +9,12 @@ idf_component_register(SRCS "self_update.c" "ota_download.c" "ota_manifest.c"
 target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=app_main" "-Wl,-u,xz_resident_capability")
 set(font "${CMAKE_CURRENT_SOURCE_DIR}/../../assets/fonts/LXGWWenKai-Medium.ttf")
 set(guide "${CMAKE_CURRENT_BINARY_DIR}/mobile_guide.h")
+set(guide_lang "zh")
+if(PASSPORT_XIAOZHI_EN)
+    set(guide_lang "en")
+endif()
 add_custom_command(OUTPUT "${guide}"
-    COMMAND "${PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/make_guide.py" "${font}" "${guide}"
+    COMMAND "${PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/make_guide.py" "${font}" "${guide}" "${guide_lang}"
     DEPENDS "${font}" "${CMAKE_CURRENT_SOURCE_DIR}/make_guide.py" VERBATIM)
 add_custom_target(mobile_guide DEPENDS "${guide}")
 add_dependencies(${COMPONENT_LIB} mobile_guide)

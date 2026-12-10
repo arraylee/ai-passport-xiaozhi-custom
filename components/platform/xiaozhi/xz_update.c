@@ -13,6 +13,12 @@
 #include "freertos/task.h"
 #include <stdio.h>
 
+#if PASSPORT_XIAOZHI_EN
+#define XZ_T(en, zh) (en)
+#else
+#define XZ_T(en, zh) (zh)
+#endif
+
 // Only the Wi-Fi worker writes this state. The UI reads the bit, never a
 // borrowed string or a network handle. Both values reset on boot.
 static bool boot_check_done;
@@ -85,7 +91,7 @@ void xz_check_update_idle(atomic_bool *cancel) {
 typedef struct { xz_status_fn show; } recovery_view_t;
 static void show_recovery_progress(unsigned percent, void *user) {
     char text[64];
-    snprintf(text, sizeof text, "正在准备更新程序 %u%%", percent);
+    snprintf(text, sizeof text, XZ_T("Preparing updater %u%%", "正在准备更新程序 %u%%"), percent);
     ((recovery_view_t *)user)->show(XZ_UPDATING, text);
 }
 
@@ -95,40 +101,40 @@ void xz_check_update(bool *wifi_up, atomic_bool *cancel, xz_status_fn show) {
     if (atomic_load(cancel)) return;
     if (!*wifi_up || !xz_wifi_online()) {
         if (*wifi_up) xz_wifi_close();
-        show(XZ_UPDATING, "正在连接已保存的 Wi-Fi");
+        show(XZ_UPDATING, XZ_T("Connecting saved Wi-Fi", "正在连接已保存的 Wi-Fi"));
         *wifi_up = xz_wifi_open(false, cancel, show, NULL, NULL);
         if (!*wifi_up) {
             xz_wifi_close(); // Release any partially initialized station before retry or Back.
-            if (!atomic_load(cancel)) show(XZ_UPDATE_RESULT, "未连上已保存的 Wi-Fi\n可在菜单中重新配网");
+            if (!atomic_load(cancel)) show(XZ_UPDATE_RESULT, XZ_T("Wi-Fi offline\nSet up Wi-Fi in Menu", "未连上已保存的 Wi-Fi\n可在菜单中重新配网"));
             return;
         }
     }
     if (atomic_load(cancel)) return;
     xz_wifi_idle_power(false);
-    show(XZ_UPDATING, "正在检查官网小智版本");
+    show(XZ_UPDATING, XZ_T("Checking for updates", "正在检查官网小智版本"));
     int order;
     if (!xz_update_time_ready(cancel)) {
-        if (!atomic_load(cancel)) show(XZ_UPDATE_RESULT,"时间未校准\n请稍后重试");
+        if (!atomic_load(cancel)) show(XZ_UPDATE_RESULT, XZ_T("Clock not synced\nTry again later", "时间未校准\n请稍后重试"));
         return;
     }
     if (!xz_codec_memory_loan_begin()) {
-        if (!atomic_load(cancel)) show(XZ_UPDATE_RESULT, "设备正忙\n请稍后重试");
+        if (!atomic_load(cancel)) show(XZ_UPDATE_RESULT, XZ_T("Device busy\nTry again later", "设备正忙\n请稍后重试"));
         return;
     }
     xz_check_result_t check = read_with_loan(remote, cancel, false);
     if (atomic_load(cancel)) return;
     if (check != XZ_CHECK_OK || !record_version(remote, local, &order)) {
-        const char *msg = "官网版本信息无效";
-        if (!xz_wifi_online()) msg = "Wi-Fi 已断开";
-        else if (check == XZ_CHECK_DNS) msg = "官网域名未能解析";
-        else if (check == XZ_CHECK_CONNECT) msg = "官网连接超时或中断";
-        else if (check == XZ_CHECK_CERT) msg = "官网证书验证失败";
-        else if (check == XZ_CHECK_HTTP) msg = "官网暂未提供固件";
+        const char *msg = XZ_T("Invalid version info", "官网版本信息无效");
+        if (!xz_wifi_online()) msg = XZ_T("Wi-Fi disconnected", "Wi-Fi 已断开");
+        else if (check == XZ_CHECK_DNS) msg = XZ_T("DNS lookup failed", "官网域名未能解析");
+        else if (check == XZ_CHECK_CONNECT) msg = XZ_T("Connection timed out", "官网连接超时或中断");
+        else if (check == XZ_CHECK_CERT) msg = XZ_T("TLS verify failed", "官网证书验证失败");
+        else if (check == XZ_CHECK_HTTP) msg = XZ_T("No update available", "官网暂未提供固件");
         show(XZ_UPDATE_RESULT,msg);
         return;
     }
     if (order <= 0) {
-        snprintf(text, sizeof text, "官网暂无更新\n当前 %s", local);
+        snprintf(text, sizeof text, XZ_T("Up to date\n%s", "官网暂无更新\n当前 %s"), local);
         show(XZ_UPDATE_RESULT, text);
         return;
     }
@@ -136,13 +142,13 @@ void xz_check_update(bool *wifi_up, atomic_bool *cancel, xz_status_fn show) {
     // could run out midway. The installer would recover, but slowly.
     int battery = atomic_load(&battery_percent);
     if (battery >= 0 && battery < 20) {
-        snprintf(text, sizeof text, "发现 %s\n电量低于 20%%，请先充电", remote);
+        snprintf(text, sizeof text, XZ_T("Found %s\nBattery < 20%%, charge first", "发现 %s\n电量低于 20%%，请先充电"), remote);
         show(XZ_UPDATE_RESULT, text);
         return;
     }
     wifi_ap_record_t ap;
     if (esp_wifi_sta_get_ap_info(&ap) == ESP_OK && ap.rssi < -80) {
-        snprintf(text, sizeof text, "发现 %s\nWi-Fi 信号弱，请靠近路由器", remote);
+        snprintf(text, sizeof text, XZ_T("Found %s\nWeak Wi-Fi, move closer", "发现 %s\nWi-Fi 信号弱，请靠近路由器"), remote);
         show(XZ_UPDATE_RESULT, text);
         return;
     }
@@ -150,14 +156,14 @@ void xz_check_update(bool *wifi_up, atomic_bool *cancel, xz_status_fn show) {
     // fetch it first. Unsupported bootloaders still need USB.
     if (!ota_recovery_capable() && ota_boot_hook_present() && xz_recovery_needed()) {
         recovery_view_t view = {show};
-        show(XZ_UPDATING, "正在准备更新程序");
+        show(XZ_UPDATING, XZ_T("Preparing updater", "正在准备更新程序"));
         bool loaned = xz_codec_memory_loan_begin();
         xz_check_result_t fetched = loaned
             ? xz_recovery_install(cancel, false, show_recovery_progress, &view) : XZ_CHECK_CONNECT;
         if (loaned && !xz_codec_memory_loan_end()) xz_codec_memory_end();
         if (atomic_load(cancel)) return;
         if (fetched != XZ_CHECK_OK) {
-            snprintf(text, sizeof text, "发现 %s\n更新程序下载失败，请重试", remote);
+            snprintf(text, sizeof text, XZ_T("Found %s\nUpdater failed, retry", "发现 %s\n更新程序下载失败，请重试"), remote);
             show(XZ_UPDATE_RESULT, text);
             return;
         }
@@ -167,11 +173,12 @@ void xz_check_update(bool *wifi_up, atomic_bool *cancel, xz_status_fn show) {
     if (result != ESP_OK) {
         if (atomic_load(cancel)) return;
         snprintf(text, sizeof text, result == ESP_ERR_NOT_SUPPORTED ?
-                 "发现 %s\n请通过 USB 安装配套更新程序" : "发现 %s\n未能启动安装，请重试", remote);
+                 XZ_T("Found %s\nUpdate via USB tool", "发现 %s\n请通过 USB 安装配套更新程序") :
+                 XZ_T("Found %s\nUpdate failed, retry", "发现 %s\n未能启动安装，请重试"), remote);
         show(XZ_UPDATE_RESULT, text);
         return;
     }
-    snprintf(text, sizeof text, "发现 %s\n正在进入安装，请保持开机", remote);
+    snprintf(text, sizeof text, XZ_T("Found %s\nStarting update...", "发现 %s\n正在进入安装，请保持开机"), remote);
     show(XZ_INSTALLING_UPDATE, text);
     vTaskDelay(pdMS_TO_TICKS(1200));
     esp_restart();

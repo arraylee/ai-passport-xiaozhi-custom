@@ -2354,9 +2354,15 @@ static bool st_capture_twice(int timeout_ms) {
         if (c0 != last0 || c1 != last1 || c2 != last2) {   // 进度变了才刷屏
             last0 = c0; last1 = c1; last2 = c2;
             char s0[24], s1[24], s2[24], line[96];
+#if PASSPORT_XIAOZHI_EN
+            st_seg(s0, sizeof s0, "UP", c0);
+            st_seg(s1, sizeof s1, "DN", c1);
+            st_seg(s2, sizeof s2, "OK", c2);
+#else
             st_seg(s0, sizeof s0, "上", c0);
             st_seg(s1, sizeof s1, "下", c1);
             st_seg(s2, sizeof s2, "确定", c2);
+#endif
             snprintf(line, sizeof line, "%s  %s  %s", s0, s1, s2);
             if (platform_lvgl_lock(200)) { ui_selftest_prompt(line); platform_lvgl_unlock(); }
         }
@@ -2441,7 +2447,11 @@ static void run_onboard_selftest(void) {
 
     // 按键自检:上/下/确定 各按 2 遍,屏上实时显示每键进度(达标变绿 OK)
     if (platform_lvgl_lock(300)) {
+#if PASSPORT_XIAOZHI_EN
+        ui_selftest_prompt("Press 2x: UP 0/2  DN 0/2  OK 0/2");
+#else
         ui_selftest_prompt("各按两下: 上 0/2  下 0/2  确定 0/2");
+#endif
         platform_lvgl_unlock();
     }
     bool btn_ok = st_capture_twice(20000);
