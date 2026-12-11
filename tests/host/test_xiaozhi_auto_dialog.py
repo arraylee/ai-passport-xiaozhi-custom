@@ -5,6 +5,9 @@ from test_xz_channel_memory import function,block
 ROOT=Path(__file__).resolve().parents[2]
 BOUNDARY=r'''
 #include <assert.h>
+#ifndef XZ_T
+#define XZ_T(en, zh) (zh)
+#endif
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>

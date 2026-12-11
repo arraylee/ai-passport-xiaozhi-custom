@@ -18,7 +18,7 @@ set(EXTRA_COMPONENT_DIRS "${PASSPORT_INSTALLER_SOURCE}/recovery/components/displ
 set(ENV{PASSPORT_INSTALLER_ROOT} "${PASSPORT_INSTALLER_SOURCE}")
 set(SDKCONFIG_DEFAULTS "${PASSPORT_INSTALLER_SOURCE}/recovery/sdkconfig.defaults;sdkconfig.defaults")
 option(PASSPORT_XIAOZHI_EN "Build English-default international wireless installer" OFF)
-set(PROJECT_VER "2.1.0-installer.51")
+set(PROJECT_VER "2.1.0-installer.52")
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(AI-Passport-Recovery)
 if(PASSPORT_XIAOZHI_EN)

@@ -2403,7 +2403,11 @@ static void run_onboard_selftest(void) {
     // 音频回环只跑一次;I2C 的 ES8311 复用其 codec 响应(与 AT+TEST? 同口径,免二次配置)
     int a_ret, a_mag, a_peak;
     if (platform_lvgl_lock(200)) {
+#if PASSPORT_XIAOZHI_EN
+        ui_selftest_prompt("Playing 2s max-vol test tone");
+#else
         ui_selftest_prompt("正在播放 2 秒最大音量测试音");
+#endif
         platform_lvgl_unlock();
     }
     ft_run_audio(&a_ret, &a_mag, &a_peak);

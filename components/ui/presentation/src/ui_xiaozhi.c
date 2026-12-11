@@ -8,6 +8,9 @@
 #include "xiaozhi_volume_digits.inc"
 #include "../../../../assets/installer/wechat_code.inc"
 
+#ifndef PASSPORT_XIAOZHI_EN
+#define PASSPORT_XIAOZHI_EN 0
+#endif
 #if PASSPORT_XIAOZHI_EN
 #define XZ_T(en, zh) (en)
 #else
