@@ -181,7 +181,11 @@ static void prepare_install_qr(void)
         device_serial[i * 2 + 1] = hex[mac[i] & 0x0f];
     }
     device_serial[12] = '\0';
+#if PASSPORT_XIAOZHI_EN
+    static const char prefix[] = "https://ai-passport.folotoy.com/install/";
+#else
     static const char prefix[] = "https://ai-passport.folotoy.cn/install/";
+#endif
     char url[sizeof prefix + 12];
     snprintf(url, sizeof url, "%s%s", prefix, device_serial);
     uint8_t scratch[qrcodegen_BUFFER_LEN_FOR_VERSION(QR_VERSION_MAX)];

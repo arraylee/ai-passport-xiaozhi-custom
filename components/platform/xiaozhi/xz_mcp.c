@@ -39,10 +39,17 @@ static const struct {
     USER_TOOL("self.reboot", "Restart the device to apply pending assets.", EMPTY),
     DEVICE_TOOL("self.weather.get_forecast", "Local weather today and tomorrow. Without a city use the saved city or ask the user. remember=true only for an explicit change of home city.",
      "{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"},\"region\":{\"type\":\"string\"},\"remember\":{\"type\":\"boolean\"}}}"),
+#if PASSPORT_XIAOZHI_EN
+    DEVICE_TOOL("self.radio.list_stations","List playable live radio stations, optionally filtered by city or keyword. Ask which returned station to play. For more use next_page=true.",
+     "{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"},\"next_page\":{\"type\":\"boolean\"}}}"),
+    DEVICE_TOOL("self.radio.play_station","Play a live radio station by name or number (1-3 on the last page). Include the city if known. Clarify ambiguous names. For a song title, offer a music station and wait for the user to choose.",
+     "{\"type\":\"object\",\"properties\":{\"station\":{\"type\":\"string\"},\"city\":{\"type\":\"string\"},\"number\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3}}}"),
+#else
     DEVICE_TOOL("self.radio.list_stations","List playable stations, optionally in a city. For 北京电台 or 深圳电台 ask which returned station to play. For more use next_page=true.",
      "{\"type\":\"object\",\"properties\":{\"city\":{\"type\":\"string\"},\"next_page\":{\"type\":\"boolean\"}}}"),
     DEVICE_TOOL("self.radio.play_station","Play a live station by name (深圳音乐广播) or number (1-3 on the last page). Include the city if known. Clarify ambiguous names. For a song title, offer a music station and wait for the user to choose.",
      "{\"type\":\"object\",\"properties\":{\"station\":{\"type\":\"string\"},\"city\":{\"type\":\"string\"},\"number\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":3}}}"),
+#endif
     DEVICE_TOOL("self.stock.get_quote", "Look up a stock price or mainland index by name or ticker. Read the source, unit and time. Ask about ambiguous listings. Never guess a price.",
      "{\"type\":\"object\",\"properties\":{\"security\":{\"type\":\"string\"},\"market\":{\"type\":\"string\",\"enum\":[\"CN\",\"SH\",\"SZ\",\"BJ\",\"HK\",\"US\"]}},\"required\":[\"security\"]}")};
 #define TOOL_COUNT (sizeof tools / sizeof tools[0])
@@ -104,7 +111,11 @@ static cJSON *list(const cJSON *params, const char *title, char *title_json) {
     if (!cJSON_AddItemReferenceToArray(items, &entry)) goto fail;
   }
   if (!cursor) {
+#if PASSPORT_XIAOZHI_EN
+    snprintf(title_json, TITLE_JSON_CAPACITY, TITLE_JSON, title && *title ? title : "XiaoZhi");
+#else
     snprintf(title_json, TITLE_JSON_CAPACITY, TITLE_JSON, title && *title ? title : "小智");
+#endif
     cJSON entry = {.type = cJSON_Raw, .valuestring = title_json};
     if (!cJSON_AddItemReferenceToArray(items, &entry)) goto fail;
   }
@@ -172,7 +183,11 @@ static cJSON *invoke(unsigned i, const cJSON *arg, const xz_config_t *s, const x
   case STOCK:
   case STATIONS:
   case RADIO:
+#if PASSPORT_XIAOZHI_EN
+    if (!d->online) return call_result("Please start a chat first.", true);
+#else
     if (!d->online) return call_result("请在开始对话后重试。", true);
+#endif
     ok = d->online(tools[i].name, arg, info, sizeof info);
     return call_result(info, !ok);
   case REBOOT:

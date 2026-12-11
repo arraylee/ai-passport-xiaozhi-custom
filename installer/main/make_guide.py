@@ -5,7 +5,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 
-LABELS = {
+LABELS_ZH = {
     "ota_title": ("小智在线更新", 22),
     "ota_project": ("玩法社区 · 小智 AI 对话机器人", 14),
     "ota_wifi": ("正在连接 Wi-Fi", 17),
@@ -33,6 +33,34 @@ LABELS = {
     "factory_release": ("请松开确定键进入自检", 15),
 }
 
+LABELS_EN = {
+    "ota_title": ("XiaoZhi Update", 20),
+    "ota_project": ("FoloToy · XiaoZhi AI Chatbot", 14),
+    "ota_wifi": ("Connecting to Wi-Fi", 16),
+    "ota_write": ("Downloading update...", 16),
+    "ota_unchanged": ("Update paused, try later", 15),
+    "ota_retry": ("Offline, auto-retrying...", 15),
+    "ota_rescue": ("Hold UP on boot to recover", 14),
+    "title": ("Wireless Installer", 19),
+    "scan_tip": ("Scan with AI Passport App", 15),
+    "tail_prefix": ("or pick ID ", 15),
+    "network": ("Choose 2.4 GHz Wi-Fi", 14),
+    "choose": ("Online, pick a play", 15),
+    "install": ("Tap Install and wait", 14),
+    "power": ("Keep powered & online", 14),
+    "waiting": ("Turn on Bluetooth to pair", 15),
+    "wifi": ("Connecting to Wi-Fi", 15),
+    "connecting": ("Pick a play once online", 14),
+    "download": ("Installing...", 16),
+    "verify": ("Verifying...", 16),
+    "done": ("Install Complete", 16),
+    "restart": ("Restarting soon...", 14),
+    "error": ("Failed, retry on phone", 15),
+    "retry": ("Reselect Wi-Fi if offline", 14),
+    "factory_title": ("Factory Self-Test", 19),
+    "factory_release": ("Release OK key to start", 15),
+}
+
 HEX_DIGITS = "0123456789ABCDEF"
 TAIL_FONT_SIZE = 15
 
@@ -53,13 +81,14 @@ def emit_array(output, name, data):
     output.append("};")
 
 
-def main(font_file, destination):
+def main(font_file, destination, lang="zh"):
+    labels = LABELS_EN if lang == "en" else LABELS_ZH
     output = []
     tail_font = ImageFont.truetype(str(font_file), TAIL_FONT_SIZE)
-    tail_ref_bounds = tail_font.getbbox(LABELS["tail_prefix"][0] + HEX_DIGITS, anchor="lt")
+    tail_ref_bounds = tail_font.getbbox(labels["tail_prefix"][0] + HEX_DIGITS, anchor="lt")
     tail_y_offset = max(0, (24 - tail_ref_bounds[3]) // 2)
 
-    for name, (text, size) in LABELS.items():
+    for name, (text, size) in labels.items():
         font = ImageFont.truetype(str(font_file), size)
         bounds = font.getbbox(text, anchor="lt")
         if bounds[2] > 208 or bounds[3] > 24:
