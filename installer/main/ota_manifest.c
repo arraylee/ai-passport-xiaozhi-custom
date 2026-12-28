@@ -20,7 +20,7 @@ bool ota_manifest(const char *json, ota_offer_t *offer) {
     const cJSON *p = field(root, "play"), *fw = field(p, "firmware");
     const char *hex = cJSON_GetStringValue(field(fw, "sha256"));
     const cJSON *size = field(fw, "size");
-    bool ok = cJSON_IsTrue(field(root, "ok")) && cJSON_GetNumberValue(field(p, "projectId")) == 72 &&
+    bool ok = cJSON_IsTrue(field(root, "ok")) && cJSON_GetNumberValue(field(p, "projectId")) == OTA_PROJECT_ID &&
         equals(p, "slug", "xiaozhi-ai-chatbot") && equals(p, "status", "published") &&
         cJSON_IsTrue(field(fw, "available")) && equals(fw, "format", "esp-merged-0x0") &&
         equals(fw, "url", OTA_DOWNLOAD_PATH) && cJSON_IsNumber(size) &&
