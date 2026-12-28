@@ -4,10 +4,12 @@
 #include <stdint.h>
 
 #if PASSPORT_XIAOZHI_EN
+#define OTA_PROJECT_ID 40
 #define OTA_PROJECT_PATH "/api/plays/xiaozhi-ai-chatbot"
-#define OTA_DOWNLOAD_PATH "/api/download/official/xiaozhi-ai-chatbot"
+#define OTA_DOWNLOAD_PATH "/api/download/community/xiaozhi-ai-chatbot"
 #define OTA_HOST "ai-passport.folotoy.com"
 #else
+#define OTA_PROJECT_ID 72
 #define OTA_PROJECT_PATH "/api/plays/id/72"
 #define OTA_DOWNLOAD_PATH "/api/download/official/xiaozhi-ai-chatbot"
 #define OTA_HOST "ai-passport.folotoy.cn"
